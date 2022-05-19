@@ -72,6 +72,13 @@ void app_logic_thread(void)
 Assuming a trivial implementation of the _App Logic_ thread:
 ```c
 // All the peripheral code is suppressed
+void button_pressed(const struct device *dev, struct gpio_callback *cb,
+		    uint32_t pins)
+{
+        struct trigger_msg btn_pressed = {true};
+	zb_chan_pub(BUTTON, btn_pressed, K_NO_WAIT);
+}
+
 void peripheral_thread(void)
 {
     zb_channel_index_t idx = 0;
