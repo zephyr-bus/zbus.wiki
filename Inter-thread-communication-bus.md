@@ -19,14 +19,19 @@ Add a fast and decoupled inter-process communication mechanism (I call that Zbus
 reading this section each engineer should have a rather clear picture of what
 needs to be done in order to implement the described feature.~~
 
-
-
 ### Proposed change (Detailed)
 ~~This section is freeform - you should describe your change in as much detail
 as possible. Please also ensure to include any context or background info here.
 For example, do we have existing components which can be reused or altered.~~
 ~~By reading this section, each team member should be able to know what exactly
 you're planning to change and how.~~
+
+#### Data organization and distribution
+#### Implementation
+#### Example of use
+#### Advantages
+#### Extensibility 
+#### Future work
 
 ### Dependencies
 ~~Highlight how the change may affect the rest of the project (new components,
