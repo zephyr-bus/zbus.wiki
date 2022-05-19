@@ -40,6 +40,9 @@ you're planning to change and how.~~
 #### Extensibility 
 #### Future work
 
+#### Initial implementation
+The current implementation is made using a lot of preprocessor macros and possibly will be changed. This is a simple implementation and a proof of concept of the bus. If can take a look at the PoC [code repository](https://github.com/zephyr-bus/zbus).
+
 ### Dependencies
 ~~Highlight how the change may affect the rest of the project (new components,
 modifications in other areas), or other teams/projects.~~
