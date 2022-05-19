@@ -51,7 +51,7 @@ The Figure below illustrates a zbus scenario of use. There are two threads _App 
 
 ![zbus_example_of_use1](https://user-images.githubusercontent.com/35280/169375630-33c5a903-7549-4840-9a0f-f6e16c7fdb51.png)
 
-Assuming the pseud implementation to _App Logic_:
+Assuming a trivial implementation of _App Logic_ thread:
 ```c
 void app_logic_thread(void)
 {
@@ -69,6 +69,25 @@ void app_logic_thread(void)
 }
 
 ```
+Assuming a trivial implementation of the _App Logic_ thread:
+```c
+// All the peripheral code is suppressed
+void peripheral_thread(void)
+{
+    zb_channel_index_t idx = 0;
+    struct led_msg led_state = {0};
+    while (1) {
+        if (!k_msgq_get(&peripheral_queue, &idx, K_FOREVER)) {
+            if (idx == zb_index_led) {
+                zb_chan_read(LED, led_state, K_MSEC(100));
+                // apply current state to the LED
+            }
+        }
+    }
+}
+
+```
+
 #### Data organization and distribution
 We can see in
 #### Initial implementation
