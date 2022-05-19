@@ -31,7 +31,9 @@ For example, do we have existing components which can be reused or altered.~~
 ~~By reading this section, each team member should be able to know what exactly
 you're planning to change and how.~~
 
-![zbus_detailed](https://user-images.githubusercontent.com/35280/169358519-2122270f-4b72-4ca4-91c1-770958b9832d.png)
+
+![zbus_detailed](https://user-images.githubusercontent.com/35280/169370657-6bb8ac0f-9eaa-430e-a2ad-0d23aed5d08c.png)
+
 
 #### Data organization and distribution
 #### Implementation
