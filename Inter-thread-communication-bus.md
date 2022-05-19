@@ -18,6 +18,11 @@ Add a fast and decoupled inter-process communication mechanism (I call that Zbus
 ~~In this section of the document the target audience is the dev team. Upon
 reading this section each engineer should have a rather clear picture of what
 needs to be done in order to implement the described feature.~~
+This RFC describes zbus, an IPC mechanism aimed to improve Zephyr threads' communication capabilities. It is implemented based on the publish/subscribe pattern. The message data is transmitted using managed shared memory approach which provides well suite performance. The figure below illustrates an overview of zbus.
+
+![zbus_overview](https://user-images.githubusercontent.com/35280/169360678-84bed2f3-6917-4370-aa01-ab2f3562efc7.png)
+
+A thread will communicate one each other with no prior knowledge. It will only publish on a channel. All the threads that subscribe to that channel will receive a changing notification from the bus. The notified thread can optionally read the channel's value after the notification. The notification is only an indication of the changed channel (id) but not the data. This is done to improve speed and make the thread with higher priority access the data first. The only available action options for threads are: publish, subscribe, and read. Publishing and reading can be done in execution time, but the subscription must be done in compile time. 
 
 ### Proposed change (Detailed)
 ~~This section is freeform - you should describe your change in as much detail
@@ -25,6 +30,8 @@ as possible. Please also ensure to include any context or background info here.
 For example, do we have existing components which can be reused or altered.~~
 ~~By reading this section, each team member should be able to know what exactly
 you're planning to change and how.~~
+
+![zbus_detailed](https://user-images.githubusercontent.com/35280/169358519-2122270f-4b72-4ca4-91c1-770958b9832d.png)
 
 #### Data organization and distribution
 #### Implementation
