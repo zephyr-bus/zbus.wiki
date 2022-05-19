@@ -138,33 +138,16 @@ The sequence of the activities based on the code above is illustrated as follows
 
 ![zbu_example_of_use1_sequence](https://user-images.githubusercontent.com/35280/169386131-acac2c4a-9445-42bb-9a3d-5c8d4431461a.png)
 
-
 All the sequence starts with the user pressing the button. After that, inside the ISR of the button, the channel _BUTTON_ is published. The bus will notify the _App Logic_ thread through its queue. The _App Logic_ will wake up and change the _LED_ state by reading, inverting the value and publish again to the _LED_ channel. The following activity is the _Peripherals_ thread being wake-up by the bus indicating the _LED_ channel has been changed. The _Peripherals_ thread reads the _LED_ value and updates the _LED_ state. Using the zbus the developer can easily change/add the source of the toggle action. There is no coupling between the threads.
-
-#### Data organization and distribution
-The metadata information is stored at the illustrated struct code below:
-```c
-struct metadata {
-    struct {
-        bool pend_callback;
-        bool on_changed;
-        bool read_only;
-        bool source_serial_isc; 
-    } flag;
-    uint16_t lookup_table_index;
-    uint16_t channel_size;
-    uint8_t *channel;
-    struct k_sem *semaphore;
-    struct k_msgq **subscribers;
-};
-
-```
-
 
 #### Initial implementation
 The current implementation is made using a lot of preprocessor macros and possibly will be changed. This is a simple implementation and a proof of concept of the bus. You can take a look at the PoC code [here](https://github.com/zephyr-bus/zbus).
 
-#### Advantages
+#### Benefits
+In this section I will describe some benefits of using zbus:
+1. Increase abstraction: It can perform one-to-one, one-to-many, and many-to-many communication models seamlessly. The developer can only use the zbus for almost all the communication needed. The only limitation here is performance, but for control communication, it seems to be enough (need more performance measurements). 
+1. Thread does not need to know the others: The communication is not oriented by the destination, but by the channel. The channel is defined by a struct so it works like an API. We implicitly add an Interface Definition Language to it by using C structs as the message definition. Another cool feature is the type checking during the compile time avoiding use of wrong message types during publishing and reading;
+1. Well-known publish/subscribe pattern: It is getting more common at the embedded systems field with Internet of Things advent. So I hope there won't be low friction for adopting it;
 #### Extensibility 
 #### Future work
 
@@ -178,6 +161,7 @@ The implementation depends only on semaphores and message queues. The rest of th
 ~~List any concerns, unknowns, and generally unresolved questions etc.~~
 The main concerns about the solution:
 * The heavy use of preprocessor may generate unreadable compilation errors when the developer makes some mistake;
+* There is no pub/sub loop checking. It is not an easy task considering that can occurs in a chain of calls;
 * The bus is not made for streaming purposes. It would be used for control messages only. It will be necessary to measure performance;
 * It will increase the footprint of the solution. Each channel allocates the message structure and a metadata portion of 32 bytes. Each subscriber will allocate a message queue to receive change notifications;
 * I have implemented systems using this before, and the results were very interesting for me. But the code needs a lot more tests. I did some initial tests but, it must have plenty more. 
