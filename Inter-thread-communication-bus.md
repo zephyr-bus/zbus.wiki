@@ -12,7 +12,7 @@ The many-to-many thread communication model is not easy to reach using the avail
 ### Proposed change
 ~~A brief summary of the proposed change - the 10,000 ft view on what it will
 change once this change is implemented.~~
-Add a fast and decoupled inter-process communication mechanism (I call that Zbus, from "Zephyr-bus") to Zephyr to make a many-to-many communication model available. Using this IPC, developers will be able to make the thread communication easy even for a many-to-many model. Besides the communications capabilities, the way I am proposing the bus will make the communication asynchronous, structured, and with time, space, and synchronization decoupling between the communication entities [1]. Even ISRs (Interrupt Service Routines) will be able to send messages through the bus. 
+Add a fast and decoupled inter-process communication mechanism (I call that Zbus, from "Zephyr-bus") to Zephyr to make a many-to-many communication model available. Using this IPC, developers will be able to make the thread communication easy even for a many-to-many model. Besides the communications capabilities, the way I am proposing the bus will make the communication asynchronous, structured, and with time, space, and synchronization decoupling between the communication entities. Even ISRs (Interrupt Service Routines) will be able to send messages through the bus. The bus (in the current implementation) is made by a static shared-memory portion, semaphores, and message queues working together. 
 
 ## Detailed RFC
 ~~In this section of the document the target audience is the dev team. Upon
