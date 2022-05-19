@@ -51,6 +51,24 @@ The Figure below illustrates a zbus scenario of use. There are two threads _App 
 
 ![zbus_example_of_use1](https://user-images.githubusercontent.com/35280/169375630-33c5a903-7549-4840-9a0f-f6e16c7fdb51.png)
 
+Assuming the pseud implementation to _App Logic_:
+```c
+void app_logic_thread(void)
+{
+    zb_channel_index_t idx = 0;
+    struct led_msg led_state = {0};
+    while (1) {
+        if (!k_msgq_get(&app_logic_queue, &idx, K_FOREVER)) {
+            if (idx == zb_index_button) {
+                zb_chan_read(LED, led_state, K_MSEC(100));
+                led_state.on = !led_state.on;
+                zb_chan_pub(LED, led_state, K_MSEC(200));
+            }
+        }
+    }
+}
+
+```
 #### Data organization and distribution
 We can see in
 #### Initial implementation
