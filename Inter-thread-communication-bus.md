@@ -19,6 +19,8 @@ Add a fast and decoupled inter-process communication mechanism (I call that Zbus
 reading this section each engineer should have a rather clear picture of what
 needs to be done in order to implement the described feature.~~
 
+
+
 ### Proposed change (Detailed)
 ~~This section is freeform - you should describe your change in as much detail
 as possible. Please also ensure to include any context or background info here.
@@ -37,7 +39,7 @@ The main concerns about the solution:
 * The heavy use of preprocessor may generate unreadable compilation errors when the developer makes some mistake;
 * The bus is not made for streaming purposes. It would be used for control messages only. It will be necessary to measure performance;
 * It will increase the footprint of the solution. Each channel allocates the message structure and a metadata portion of 32 bytes. Each subscriber will allocate a message queue to receive change notifications;
-* The code needs a lot more tests. I did some initial tests but, it must have plenty more.
+* I have implemented systems using this before, and the results were very interesting for me. But the code needs a lot more tests. I did some initial tests but, it must have plenty more. 
 
 ## Alternatives
 ~~List any alternatives considered, and the reasons for choosing this option
