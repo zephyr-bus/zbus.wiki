@@ -29,13 +29,20 @@ you're planning to change and how.~~
 ### Dependencies
 ~~Highlight how the change may affect the rest of the project (new components,
 modifications in other areas), or other teams/projects.~~
+The implementation depends only on semaphores and message queues. The rest of the code is plain C and there is no dynamic allocation there. 
 
 ### Concerns and Unresolved Questions
 ~~List any concerns, unknowns, and generally unresolved questions etc.~~
+The main concerns about the solution:
+* The heavy use of preprocessor may generate unreadable compilation errors when the developer makes some mistake;
+* The bus is not made for streaming purposes. It would be used for control messages only. It will be necessary to measure performance;
+* It will increase the footprint of the solution. Each channel allocates the message structure and a metadata portion of 32 bytes. Each subscriber will allocate a message queue to receive change notifications;
+* The code needs a lot more tests. I did some initial tests but, it must have plenty more.
 
 ## Alternatives
 ~~List any alternatives considered, and the reasons for choosing this option
 over them.~~
+I could not find any direct alternative able to run in constrained devices with this kind of set of features. 
 
 ## References 
 1. Patrick Th. Eugster, Pascal A. Felber, Rachid Guerraoui, and Anne-Marie Kermarrec. 2003. The many faces of publish/subscribe. <i>ACM Comput. Surv.</i> 35, 2 (June 2003), 114–131. https://doi.org/10.1145/857076.857078
