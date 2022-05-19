@@ -40,7 +40,9 @@ The Figure below presents the details of the zbus internally. For simplicity pur
     * **Metadata** is the information related to a channel to help the bus to work;
     * **Message** is the information exchanged by threads.
 
-![zbus_detailed](https://user-images.githubusercontent.com/35280/169370657-6bb8ac0f-9eaa-430e-a2ad-0d23aed5d08c.png)
+<p align="center" width="100%">
+    <img width="60%" src="https://user-images.githubusercontent.com/35280/169370657-6bb8ac0f-9eaa-430e-a2ad-0d23aed5d08c.png"> 
+</p>
 
 The actions available in zbus to a thread are:
 * **Subscribe** when a thread needs to keep track of some channel changes, it will subscribe to it (compile-time);
