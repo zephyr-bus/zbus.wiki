@@ -95,21 +95,10 @@ void peripherals_thread(void)
 // ...
 
 ```
-@startuml
+The sequence of the activities based on the code above is illustrated as follows. 
+![zbu_example_of_use1_sequence](https://user-images.githubusercontent.com/35280/169382706-2062dfc6-56ae-4644-9cb1-1b9433f47492.png)
 
-autonumber
-
-Peripherals -> Zbus: zb_chan_pub(BUTTON, btn_pressed, K_NO_WAIT)
-Zbus -> App: notify_change(BUTTON)
-App -> Zbus: zb_chan_read(LED, led_state, K_MSEC(100))
-App <- Zbus: current led state
-App -> Zbus: zb_chan_pub(LED, led_state, K_MSEC(200))
-Zbus -> Peripherals: notify_change(LED)
-Peripherals -> Zbus: zb_chan_read(LED, led_state, K_MSEC(100))
-Peripherals <- Zbus: current led state
-Peripherals -> Peripherals: set LED state
-
-@enduml
+All the sequence starts with the user pressing the button. After that, inside the ISR of the button, the channel BUTTON is published. The bus will notify the App Logic application through its queue. The App Logic will wake up and change the LED state by reading, inverting the value and publish again to the LED channel. The following activity is the Peripherals thread being wake-up by the bus indicating the LED channel has been changed. The Peripherals thread reads the LED value and updates the LED state. 
 
 #### Data organization and distribution
 We can see in
