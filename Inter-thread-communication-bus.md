@@ -1,6 +1,8 @@
 ## Introduction
 ~~This section targets end users, TSC members, maintainers and anyone else that might
 need a quick explanation of your proposed change.~~
+Embedded systems are everywhere, playing different roles in our lives. Embedded software grows in complexity as technology evolves over time. To keep up with the increasing complexity, practitioners and researchers put effort into launching numerous development solutions. Zephyr is one of these solutions. But Zephyr, as the majority of the RTOSes available, has only a limited set of IPC mechanisms making the developer's life hard when dealing with multi-thread systems. The communication between threads becomes a nightmare when several threads are needed. There is no a easy way of making a decoupled n-to-n communication in Zephyr. Maybe you can pick a mailbox as one, but it is not. 
+
 
 ### Problem description
 ~~Why do we want this change and what problem are we trying to address?~~
