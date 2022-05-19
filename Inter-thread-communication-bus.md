@@ -41,11 +41,21 @@ The Figure below presents the details of the zbus internally. For simplicity pur
 
 ![zbus_detailed](https://user-images.githubusercontent.com/35280/169370657-6bb8ac0f-9eaa-430e-a2ad-0d23aed5d08c.png)
 
+The actions available in zbus to a thread are:
+* **Subscribe** when a thread needs to keep track of some channel changes, it will subscribe to it (compile-time);
+* **Publish** when a thread aims to change a channel value, it will publish to it (execution-time);
+* **Read** when a thread is interested in a channel value, it will read from it and retrieve the stored value without changing that (execution-time).
+
+#### Example of use
+The Figure below illustrates a zbus scenario of use. There are two threads _App Logic_ and _Peripherals_. The available channels are BUTTON and _LED_ both with boolean messages. The subscribers' table indicates the _App Logic_ subscribes to the _BUTTON_ channel and the _Peripheral_ thread subscribes to the _LED_ channel. 
+
+![zbus_example_of_use1](https://user-images.githubusercontent.com/35280/169375630-33c5a903-7549-4840-9a0f-f6e16c7fdb51.png)
+
 #### Data organization and distribution
 We can see in
 #### Initial implementation
 The current implementation is made using a lot of preprocessor macros and possibly will be changed. This is a simple implementation and a proof of concept of the bus. You can take a look at the PoC code [here](https://github.com/zephyr-bus/zbus).
-#### Example of use
+
 #### Advantages
 #### Extensibility 
 #### Future work
