@@ -30,10 +30,19 @@ as possible. Please also ensure to include any context or background info here.
 For example, do we have existing components which can be reused or altered.~~
 ~~By reading this section, each team member should be able to know what exactly
 you're planning to change and how.~~
-The 
+
+The Figure below presents the details of the zbus internally. For simplicity purposes, there is only an internal thread to keep track of the changes and notify the subscribers when some channel is published. The description of each component is as follows:
+* **Event dispacher** is the thread responsible for monitoring the change queue and send the notifications to the subscribers threads. The subscribers are mapped to channels at the subscribers table;
+* **Channel changed queue** is a message queue where after publishing the changed channel's id will be passed. The Event dispacher uses this message queue to keep the subscribers updated about the channels;
+* **Channels** structure stores all the channels data. This is a shared memory portion which would be accessed globally but not directly;
+* **Channel** is formed by metadata and message:
+    * **Metadata** is the information related to a channel to help the bus to work;
+    * **Message** is the information exchanged by threads.
+
 ![zbus_detailed](https://user-images.githubusercontent.com/35280/169370657-6bb8ac0f-9eaa-430e-a2ad-0d23aed5d08c.png)
 
 #### Data organization and distribution
+We can see in
 #### Initial implementation
 The current implementation is made using a lot of preprocessor macros and possibly will be changed. This is a simple implementation and a proof of concept of the bus. You can take a look at the PoC code [here](https://github.com/zephyr-bus/zbus).
 #### Example of use
