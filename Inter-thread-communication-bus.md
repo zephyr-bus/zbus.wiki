@@ -52,7 +52,9 @@ The actions available in zbus to a thread are:
 #### Example of use
 The Figure below illustrates a zbus scenario of use. There are two threads _App Logic_ and _Peripherals_. The available channels are BUTTON and _LED_ both with boolean messages. The subscribers' table indicates the _App Logic_ subscribes to the _BUTTON_ channel and the _Peripheral_ thread subscribes to the _LED_ channel. 
 
-![zbus_example_of_use1](https://user-images.githubusercontent.com/35280/169375630-33c5a903-7549-4840-9a0f-f6e16c7fdb51.png)
+<p align="center" width="100%">
+    <img width="60%" src="https://user-images.githubusercontent.com/35280/169375630-33c5a903-7549-4840-9a0f-f6e16c7fdb51.png"> 
+</p>
 
 Messages definition file:
 ```c
@@ -71,7 +73,7 @@ struct led_state_msg {
 #endif  // _ZBUS_MESSAGES_H_
 ```
 
-Channel definition file:
+Channels definition file:
 ```c
 ZB_CHANNEL(BUTTON,                                         /* Name */
            false,             
@@ -139,12 +141,11 @@ void peripherals_thread(void)
 ```
 The sequence of the activities based on the code above is illustrated as follows. 
 
-![zbu_example_of_use1_sequence](https://user-images.githubusercontent.com/35280/169386131-acac2c4a-9445-42bb-9a3d-5c8d4431461a.png)
+<p align="center" width="100%">
+    <img width="60%" src="https://user-images.githubusercontent.com/35280/169386131-acac2c4a-9445-42bb-9a3d-5c8d4431461a.png"> 
+</p>
 
 All the sequence starts with the user pressing the button. After that, inside the ISR of the button, the channel _BUTTON_ is published. The bus will notify the _App Logic_ thread through its queue. The _App Logic_ will wake up and change the _LED_ state by reading, inverting the value and publish again to the _LED_ channel. The following activity is the _Peripherals_ thread being wake-up by the bus indicating the _LED_ channel has been changed. The _Peripherals_ thread reads the _LED_ value and updates the _LED_ state. Using the zbus the developer can easily change/add the source of the toggle action. There is no coupling between the threads.
-
-#### Initial implementation
-The current implementation is made using a lot of preprocessor macros and possibly will be changed. This is a simple implementation and a proof of concept of the bus. You can take a look at the PoC code [here](https://github.com/zephyr-bus/zbus).
 
 #### Benefits
 In this section I will describe some benefits of using zbus:
@@ -177,6 +178,9 @@ The main concerns about the solution:
 ~~List any alternatives considered, and the reasons for choosing this option
 over them.~~
 I could not find any direct alternative able to run in constrained devices with this kind of set of features. 
+
+## Initial implementation
+The current implementation is made using a lot of preprocessor macros and possibly will be changed. This is a simple implementation and a proof of concept of the bus. You can take a look at the PoC code [here](https://github.com/zephyr-bus/zbus).
 
 ## References 
 1. Patrick Th. Eugster, Pascal A. Felber, Rachid Guerraoui, and Anne-Marie Kermarrec. 2003. The many faces of publish/subscribe. <i>ACM Comput. Surv.</i> 35, 2 (June 2003), 114–131. https://doi.org/10.1145/857076.857078
