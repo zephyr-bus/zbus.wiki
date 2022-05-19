@@ -1,7 +1,7 @@
 ## Introduction
 ~~This section targets end users, TSC members, maintainers and anyone else that might
 need a quick explanation of your proposed change.~~
-Embedded systems are everywhere, playing different roles in our lives. Embedded software grows in complexity as technology evolves over time. To keep up with the increasing complexity, practitioners and researchers put effort into launching numerous development solutions. Zephyr is one of these solutions. But Zephyr, as the majority of the RTOSes available, has only a limited set of IPC mechanisms making the developer's life hard when dealing with multi-thread systems. Because of that, many developers make coupled code to decrease the solution's thread count. The communication between threads becomes a nightmare when the systems require a more complex inter-thread communication is needed. There is no straightforward way of making a decoupled many-to-many thread communication in Zephyr. 
+Embedded systems are everywhere, playing different roles in our lives. Embedded software grows in complexity as technology evolves over time. To keep up with the increasing complexity, practitioners and researchers put effort into launching numerous development solutions. Zephyr is one of these solutions. However, it has only a limited set of IPC mechanisms making the development hard when dealing with multi-thread systems. Because of that, sometimes developers make coupled code to decrease the solution's number of threads. The communication between threads becomes a nightmare when the system requires a more complex inter-thread communication approach. For example, there is no straightforward way of making a decoupled many-to-many thread communication in Zephyr. 
 
 
 ### Problem description
