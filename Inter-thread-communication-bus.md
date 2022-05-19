@@ -96,12 +96,32 @@ void peripherals_thread(void)
 
 ```
 The sequence of the activities based on the code above is illustrated as follows. 
-![zbu_example_of_use1_sequence](https://user-images.githubusercontent.com/35280/169382706-2062dfc6-56ae-4644-9cb1-1b9433f47492.png)
 
-All the sequence starts with the user pressing the button. After that, inside the ISR of the button, the channel BUTTON is published. The bus will notify the App Logic application through its queue. The App Logic will wake up and change the LED state by reading, inverting the value and publish again to the LED channel. The following activity is the Peripherals thread being wake-up by the bus indicating the LED channel has been changed. The Peripherals thread reads the LED value and updates the LED state. 
+![zbu_example_of_use1_sequence](https://user-images.githubusercontent.com/35280/169386131-acac2c4a-9445-42bb-9a3d-5c8d4431461a.png)
+
+
+All the sequence starts with the user pressing the button. After that, inside the ISR of the button, the channel _BUTTON_ is published. The bus will notify the _App Logic_ thread through its queue. The _App Logic_ will wake up and change the _LED_ state by reading, inverting the value and publish again to the _LED_ channel. The following activity is the _Peripherals_ thread being wake-up by the bus indicating the _LED_ channel has been changed. The _Peripherals_ thread reads the _LED_ value and updates the _LED_ state. Using the zbus the developer can easily change/add the source of the toggle action. There is no coupling between the threads.
 
 #### Data organization and distribution
-We can see in
+The metadata information is stored at the illustrated struct code below:
+```c
+struct metadata {
+    struct {
+        bool pend_callback;
+        bool on_changed;
+        bool read_only;
+        bool source_serial_isc; 
+    } flag;
+    uint16_t lookup_table_index;
+    uint16_t channel_size;
+    uint8_t *channel;
+    struct k_sem *semaphore;
+    struct k_msgq **subscribers;
+};
+
+```
+
+
 #### Initial implementation
 The current implementation is made using a lot of preprocessor macros and possibly will be changed. This is a simple implementation and a proof of concept of the bus. You can take a look at the PoC code [here](https://github.com/zephyr-bus/zbus).
 
