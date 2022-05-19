@@ -1,11 +1,13 @@
 ## Introduction
 ~~This section targets end users, TSC members, maintainers and anyone else that might
 need a quick explanation of your proposed change.~~
-Embedded systems are everywhere, playing different roles in our lives. Embedded software grows in complexity as technology evolves over time. To keep up with the increasing complexity, practitioners and researchers put effort into launching numerous development solutions. Zephyr is one of these solutions. But Zephyr, as the majority of the RTOSes available, has only a limited set of IPC mechanisms making the developer's life hard when dealing with multi-thread systems. The communication between threads becomes a nightmare when several threads are needed. There is no a easy way of making a decoupled n-to-n communication in Zephyr. Maybe you can pick a mailbox as one, but it is not. 
+Embedded systems are everywhere, playing different roles in our lives. Embedded software grows in complexity as technology evolves over time. To keep up with the increasing complexity, practitioners and researchers put effort into launching numerous development solutions. Zephyr is one of these solutions. But Zephyr, as the majority of the RTOSes available, has only a limited set of IPC mechanisms making the developer's life hard when dealing with multi-thread systems. Because of that, many developers make coupled code to decrease the solution's thread count. The communication between threads becomes a nightmare when the systems require a more complex inter-thread communication is needed. There is no straightforward way of making a decoupled many-to-many thread communication in Zephyr. 
 
 
 ### Problem description
 ~~Why do we want this change and what problem are we trying to address?~~
+The many-to-many thread communication model is not easy to reach using the available Zephyr IPCs. There is no straightforward way of making a decoupled many-to-many thread communication in Zephyr. The closest IPC available for that is the mailbox, but it is really simple and does not deliver the message to many in fact. It delivers to the first reading.
+
 
 ### Proposed change
 ~~A brief summary of the proposed change - the 10,000 ft view on what it will
