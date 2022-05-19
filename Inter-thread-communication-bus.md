@@ -69,9 +69,9 @@ void app_logic_thread(void)
 }
 
 ```
-Assuming a trivial implementation of the _App Logic_ thread:
+Assuming a trivial implementation of the _Peripherals_ thread:
 ```c
-// All the peripheral code is suppressed
+// All the peripherals code is suppressed
 void button_pressed(const struct device *dev, struct gpio_callback *cb,
 		    uint32_t pins)
 {
@@ -79,7 +79,7 @@ void button_pressed(const struct device *dev, struct gpio_callback *cb,
 	zb_chan_pub(BUTTON, btn_pressed, K_NO_WAIT);
 }
 
-void peripheral_thread(void)
+void peripherals_thread(void)
 {
     zb_channel_index_t idx = 0;
     struct led_msg led_state = {0};
@@ -92,8 +92,24 @@ void peripheral_thread(void)
         }
     }
 }
+// ...
 
 ```
+@startuml
+
+autonumber
+
+Peripherals -> Zbus: zb_chan_pub(BUTTON, btn_pressed, K_NO_WAIT)
+Zbus -> App: notify_change(BUTTON)
+App -> Zbus: zb_chan_read(LED, led_state, K_MSEC(100))
+App <- Zbus: current led state
+App -> Zbus: zb_chan_pub(LED, led_state, K_MSEC(200))
+Zbus -> Peripherals: notify_change(LED)
+Peripherals -> Zbus: zb_chan_read(LED, led_state, K_MSEC(100))
+Peripherals <- Zbus: current led state
+Peripherals -> Peripherals: set LED state
+
+@enduml
 
 #### Data organization and distribution
 We can see in
