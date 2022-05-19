@@ -51,6 +51,45 @@ The Figure below illustrates a zbus scenario of use. There are two threads _App 
 
 ![zbus_example_of_use1](https://user-images.githubusercontent.com/35280/169375630-33c5a903-7549-4840-9a0f-f6e16c7fdb51.png)
 
+Messages definition file:
+```c
+#ifndef _ZBUS_MESSAGES_H_
+#define _ZBUS_MESSAGES_H_
+#include <zephyr.h>
+
+struct trigger_msg {
+    bool status;
+};
+
+struct led_state_msg {
+    bool on;
+};
+
+#endif  // _ZBUS_MESSAGES_H_
+```
+
+Channel definition file:
+```c
+ZB_CHANNEL(BUTTON,                                         /* Name */
+           false,             
+           false,                                          /* On changes only */
+           false,                                          /* Read only */
+           struct trigger_msg,                             /* Message type */
+           ZB_CHANNEL_SUBSCRIBERS_QUEUES(app_logic_queue), /* Subscribers */
+           ZB_INIT(0)                                      /* Initial value */
+)
+
+ZB_CHANNEL(LED,                                              /* Name */
+           false,             
+           false,                                            /* On changes only */
+           false,                                            /* Read only */
+           struct led_state_msg,                             /* Message type */
+           ZB_CHANNEL_SUBSCRIBERS_QUEUES(peripherals_queue), /* Subscribers */
+           ZB_INIT(false)                                    /* Initial value */
+)
+
+```
+
 Assuming a trivial implementation of _App Logic_ thread:
 ```c
 void app_logic_thread(void)
