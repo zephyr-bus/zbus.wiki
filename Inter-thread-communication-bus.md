@@ -21,7 +21,7 @@ needs to be done in order to implement the described feature.~~
 This RFC describes zbus, an IPC mechanism aimed to improve Zephyr threads' communication capabilities. It is implemented based on the publish/subscribe pattern. The message data is transmitted using managed shared memory approach which provides well suite performance. The figure below illustrates an overview of zbus.
 
 <p align="center" width="100%">
-    <img width="60%" src="https://user-images.githubusercontent.com/35280/169360678-84bed2f3-6917-4370-aa01-ab2f3562efc7.png"> 
+    <img src="https://user-images.githubusercontent.com/35280/169360678-84bed2f3-6917-4370-aa01-ab2f3562efc7.png"> 
 </p>
 Threads can only publish, subscribe, and read channels. All the threads that subscribe to a channel will receive a changing notification from the bus when the channel is published. The notified thread can optionally read the channel's value after the notification. The notification is only an indication of the changed channel (id) but not the data. This is done to improve speed and make the thread with higher priority access the data first. Publishing and reading can be done in execution time, but the subscription must be done in compile time.
 
@@ -41,7 +41,7 @@ The Figure below presents the details of the zbus internally. For simplicity pur
     * **Message** is the information exchanged by threads.
 
 <p align="center" width="100%">
-    <img width="60%" src="https://user-images.githubusercontent.com/35280/169370657-6bb8ac0f-9eaa-430e-a2ad-0d23aed5d08c.png"> 
+    <img src="https://user-images.githubusercontent.com/35280/169370657-6bb8ac0f-9eaa-430e-a2ad-0d23aed5d08c.png"> 
 </p>
 
 The actions available in zbus to a thread are:
@@ -53,7 +53,7 @@ The actions available in zbus to a thread are:
 The Figure below illustrates a zbus scenario of use. There are two threads _App Logic_ and _Peripherals_. The available channels are BUTTON and _LED_ both with boolean messages. The subscribers' table indicates the _App Logic_ subscribes to the _BUTTON_ channel and the _Peripheral_ thread subscribes to the _LED_ channel. 
 
 <p align="center" width="100%">
-    <img width="60%" src="https://user-images.githubusercontent.com/35280/169375630-33c5a903-7549-4840-9a0f-f6e16c7fdb51.png"> 
+    <img src="https://user-images.githubusercontent.com/35280/169375630-33c5a903-7549-4840-9a0f-f6e16c7fdb51.png"> 
 </p>
 
 Messages definition file:
@@ -142,7 +142,7 @@ void peripherals_thread(void)
 The sequence of the activities based on the code above is illustrated as follows. 
 
 <p align="center" width="100%">
-    <img width="60%" src="https://user-images.githubusercontent.com/35280/169386131-acac2c4a-9445-42bb-9a3d-5c8d4431461a.png"> 
+    <img src="https://user-images.githubusercontent.com/35280/169386131-acac2c4a-9445-42bb-9a3d-5c8d4431461a.png"> 
 </p>
 
 All the sequence starts with the user pressing the button. After that, inside the ISR of the button, the channel _BUTTON_ is published. The bus will notify the _App Logic_ thread through its queue. The _App Logic_ will wake up and change the _LED_ state by reading, inverting the value and publish again to the _LED_ channel. The following activity is the _Peripherals_ thread being wake-up by the bus indicating the _LED_ channel has been changed. The _Peripherals_ thread reads the _LED_ value and updates the _LED_ state. Using the zbus the developer can easily change/add the source of the toggle action. There is no coupling between the threads.
