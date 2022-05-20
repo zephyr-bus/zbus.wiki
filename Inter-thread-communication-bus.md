@@ -23,7 +23,8 @@ This RFC describes zbus, an IPC mechanism aimed to improve Zephyr threads' commu
 <p align="center" width="100%">
     <img src="https://user-images.githubusercontent.com/35280/169360678-84bed2f3-6917-4370-aa01-ab2f3562efc7.png"> 
 </p>
-Threads can only publish, subscribe, and read channels. All the threads that subscribe to a channel will receive a changing notification from the bus when the channel is published. The notified thread can optionally read the channel's value after the notification. The notification is only an indication of the changed channel (id) but not the data. This is done to improve speed and make the thread with higher priority access the data first. Publishing and reading can be done in execution time, but the subscription must be done in compile time.
+
+The operations that can be done by threads are only publishing, subscribing, and reading channels. Publish and read operations are done by a thread that wants to change or read the channel data, respectively. In order to know if a channel had its data changed, a thread can subscribe to a channel and receive this notification. Publishing and reading can be done in execution time, but the subscription must be done in compile time
 
 ### Proposed change (Detailed)
 ~~This section is freeform - you should describe your change in as much detail
@@ -34,7 +35,7 @@ you're planning to change and how.~~
 
 The Figure below presents the details of the zbus internally. For simplicity purposes, there is only an internal thread to keep track of the changes and notify the subscribers when some channel is published. The description of each component is as follows:
 * **Event dispacher** is the thread responsible for monitoring the change queue and send the notifications to the subscribers threads. The subscribers are mapped to channels at the subscribers table;
-* **Channel changed queue** is a message queue where after publishing the changed channel's id will be passed. The Event dispacher uses this message queue to keep the subscribers updated about the channels;
+* **Channel changed queue** is a message queue where after publishing the changed channel's id will be passed. The Event dispacher uses this message queue to keep the subscribers updated about the channels. The notification is only an indication of the changed channel (id) but not the data. This is done to improve speed and make the thread with higher priority access the data first;
 * **Channels** structure stores all the channels data. This is a shared memory portion which would be accessed globally but not directly;
 * **Channel** is formed by metadata and message:
     * **Metadata** is the information related to a channel to help the bus to work;
