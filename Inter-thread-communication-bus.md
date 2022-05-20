@@ -1,8 +1,20 @@
 ## Introduction
 ~~This section targets end users, TSC members, maintainers and anyone else that might
 need a quick explanation of your proposed change.~~
-Embedded systems are everywhere, playing different roles in our lives. Embedded software grows in complexity as technology evolves over time. To keep up with the increasing complexity, practitioners and researchers put effort into launching numerous development solutions. Zephyr is one of these solutions. However, it has only a limited set of IPC mechanisms making the development hard when dealing with multi-thread systems. Because of that, sometimes developers make coupled code to decrease the solution's number of threads. The communication between threads becomes a nightmare when the system requires a more complex inter-thread communication approach. For example, there is no straightforward way of making a decoupled many-to-many thread communication in Zephyr. 
+Embedded systems are everywhere, playing different roles in our lives. Embedded software grows in complexity as technology evolves over time. To keep up with the increasing complexity, practitioners and researchers put effort into launching numerous development solutions. Zephyr is one of these solutions. However, as the majority of popular RTOSes (take a look at the table below), it has only a limited set of IPC mechanisms making the development hard when dealing with multi-thread systems. Because of that, sometimes developers make coupled code to decrease the solution's number of threads. The communication between threads becomes a nightmare when the system requires a more complex inter-thread communication approach. For example, there is no straightforward way of making a decoupled many-to-many thread communication in Zephyr. Linux solves part of that problem using the [D-Bus](https://www.freedesktop.org/wiki/Software/dbus/), a message bus system, a simple way for applications to talk to one another. I would suggest an alternative message bus with a focus on speed, memory, and energy consumption. 
 
+<div>
+
+RTOS | Shared memory | Message Queue | Stream/Pipe | Mailbox | Event Flag/Signal | Comments | Reference
+-- | -- | -- | -- | -- | -- | -- | --
+Amazon FreeRTOS | true | true | true | false | true |   | https://freertos.org/a00106.html
+Mbed | true | true | false | false | true |   | https://os.mbed.com/docs/mbed-os/v6.15/apis/scheduling-rtos-and-event-handling.html
+RIOT | true | true | false | false | false |   | https://doc.riot-os.org/group__core.html
+NuttX | true | true | true | false | true | FILE stream is very powerful | https://nuttx.apache.org/docs/latest/reference/index.html
+Zephyr | true | true | true | true | true | Event flag is made by k_poll_signal | https://docs.zephyrproject.org/3.0.0/reference/kernel/index.html#data-passing
+Azure RTOS (ThreadX) | true | true | false | false | true |   | https://docs.microsoft.com/pt-br/azure/rtos/threadx/chapter4
+
+</div>
 
 ### Problem description
 ~~Why do we want this change and what problem are we trying to address?~~
@@ -12,13 +24,13 @@ Based on my knowledge, Zephyr does not offer any IPC able to perform a many-to-m
 ~~A brief summary of the proposed change - the 10,000 ft view on what it will
 change once this change is implemented.~~
 
-Add a fast and decoupled inter-process communication mechanism (I call that Zbus, from "Zephyr-bus") to Zephyr to make a many-to-many communication model available. Using this IPC, developers will be able to make the thread communication easy even for a many-to-many model. Besides the communications capabilities, in the way it is being proposed, the bus will offer asynchronous, and structured communication with time, space, and synchronization decoupling between the communication entities. Even ISRs (Interrupt Service Routines) will be able to send messages through the bus. The bus, in the current implementation, is made by a static shared-memory portion, semaphores, and message queues working together. 
+Add a fast and decoupled inter-process communication mechanism (message bus, I call that Zbus, from "Zephyr-bus") to Zephyr to make a many-to-many communication model available. Using this IPC, developers will be able to make the thread communication easy even for a many-to-many model. Besides the communications capabilities, in the way it is being proposed, the bus will offer asynchronous, and structured communication with time, space, and synchronization decoupling between the communication entities. Even ISRs (Interrupt Service Routines) will be able to send messages through the bus. The bus, in the current implementation, is made by a static shared-memory portion, semaphores, and message queues working together. 
 
 ## Detailed RFC
 ~~In this section of the document the target audience is the dev team. Upon
 reading this section each engineer should have a rather clear picture of what
 needs to be done in order to implement the described feature.~~
-This RFC describes zbus, an IPC mechanism aimed to improve Zephyr threads' communication capabilities. It is implemented based on the publish/subscribe pattern. The message data is transmitted using managed shared memory approach which provides well suite performance. The figure below illustrates an overview of zbus.
+This RFC describes zbus, a message bus aimed to improve Zephyr threads' communication capabilities. It is implemented based on the publish/subscribe pattern. The message data is transmitted using managed shared-memory approach which provides well suite performance. The figure below illustrates an overview of zbus.
 
 <p align="center" width="100%">
     <img src="https://user-images.githubusercontent.com/35280/169360678-84bed2f3-6917-4370-aa01-ab2f3562efc7.png"> 
