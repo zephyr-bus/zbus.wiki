@@ -215,6 +215,10 @@ In this section I will describe some benefits of using zbus:
 #### Extensibility 
 I started to add an extensible logic to the bus enabling that to be replicated in different targets. So it is possible to replicate the changes from one bus to the other by using some physical communication protocol like serial or BLE. I have, in a previous version of the bus, an example of the code running in a computer and a Nordic board simultaneously. This would not be hard to have here. I have implemented a zbus version for desktop in Python. This feature and code are not part of this RFC. 
 
+<p align="center" width="100%">
+    <img src="https://user-images.githubusercontent.com/35280/169591514-fdc81aef-a3af-46f5-9172-a5669186b293.png"> 
+</p>
+
 #### Future work
 I would imagine the zbus usage will increase the abstraction and reusability of Zephyr threads. A set of correlated channels form a Port, which means this Port has all the APIs needed to use some thread (as a service). A device driver interface could be written using zbus, it would be easy to use, without adding extra driver API calls to the user code. The sensor driver API would be an example. The fetch, the data, and other related things could be channels. Image the code below could be real:
 ```c
