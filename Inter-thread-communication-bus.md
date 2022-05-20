@@ -34,11 +34,17 @@ For example, do we have existing components which can be reused or altered.~~
 you're planning to change and how.~~
 
 The Figure below presents the details of the zbus internally. For simplicity purposes, there is only an internal thread to keep track of the changes and notify the subscribers when some channel is published. The description of each component is as follows:
-* **Event dispacher** is the thread responsible for monitoring the change queue and send the notifications to the subscribers threads. The subscribers are mapped to channels at the subscribers table;
-* **Channel changed queue** is a message queue where after publishing the changed channel's id will be passed. The Event dispacher uses this message queue to keep the subscribers updated about the channels. The notification is only an indication of the changed channel (id) but not the data. This is done to improve speed and make the thread with higher priority access the data first;
-* **Channels** structure stores all the channels data. This is a shared memory portion which would be accessed globally but not directly;
+* **Event dispatcher** is the thread responsible for monitoring the change queue and sending the notifications to the subscribers' threads. The subscribers are mapped to channels at the subscribers' table;
+* **Channel changed queue** is a message queue where after publishing the changed channel's id will be passed. The Event dispatcher uses this message queue to keep the subscribers updated about the channels. The notification is only an indication of the changed channel (id) but not the data. This is done to improve speed and make the thread with higher priority access the data first;
+* **Channels** structure stores all the channel data. This is a shared memory portion that would be accessed globally but not directly;
 * **Channel** is formed by metadata and message:
-    * **Metadata** is the information related to a channel to help the bus to work;
+    * **Metadata** is the information related to a channel to help the bus to work. Channels can be:
+        * **Read-only**: the channel cannot be published. The only way of changing that is by setting an initial value. It is useful for constants like version;
+        * **On change**: with this flag true, the event dispatcher will only notify the threads if the channel's message changes in fact. If someone publishes to the same channel the same value, the dispatcher will ignore and not notify the subscribers;  
+        * **Message size**: that field stores the channel's message size;
+        * **Message reference**: that field stores the channel's message reference;
+        * **Semaphore**: that field references the semaphore used to manage the channel's access;
+        * **Subscribers**: that field stores the channel's subscribers list;
     * **Message** is the information exchanged by threads.
 
 <p align="center" width="100%">
