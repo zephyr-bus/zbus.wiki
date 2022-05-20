@@ -35,7 +35,7 @@ you're planning to change and how.~~
 
 The Figure below presents the details of the zbus internally. For simplicity purposes, there is only an internal thread to keep track of the changes and notify the subscribers when some channel is published. The description of each component is as follows:
 * **Event dispatcher** is the thread responsible for monitoring the change queue and sending the notifications to the subscribers' threads. The subscribers are mapped to channels at the subscribers' table;
-* **Channel changed queue** is a message queue where after publishing the changed channel's id will be passed. The Event dispatcher uses this message queue to keep the subscribers updated about the channels. The notification is only an indication of the changed channel (id) but not the data. This is done to improve speed and make the thread with higher priority access the data first;
+* **Channel changed queue** is a message queue where after publishing the changed channel's id will be passed. The Event dispatcher uses this message queue to keep the subscribers updated about the channels;
 * **Channels** structure stores all the channel data. This is a shared memory portion that would be accessed globally but not directly;
 * **Channel** is formed by metadata and message:
     * **Metadata** is the information related to a channel to help the bus to work. Channels can be:
@@ -52,7 +52,7 @@ The Figure below presents the details of the zbus internally. For simplicity pur
 </p>
 
 The actions available in zbus to a thread are:
-* **Subscribe** when a thread needs to keep track of some channel changes, it will subscribe to it (compile-time);
+* **Subscribe** when a thread needs to keep track of some channel changes, it will subscribe to it (compile-time). When necessary, based on the _On change_ flag, the event dispatcher will notify the subscribers. The notification is only an indication of the changed channel (an id, here is mapped to zb_index_<name of channel> value) but not the data. The message reading is a discretionary action made by the subscriber. Sometimes the subscriber does not have an interest in reading the message, but to know it changed. This is done to improve speed and make the thread with higher priority access the message first. All the threads are notified at the same time, but the reaction of the threads is based on its priority;
 * **Publish** when a thread aims to change a channel value, it will publish to it (execution-time);
 * **Read** when a thread is interested in a channel value, it will read from it and retrieve the stored value without changing that (execution-time).
 
