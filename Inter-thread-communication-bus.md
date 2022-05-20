@@ -51,8 +51,8 @@ The Figure below presents the details of the zbus internally. For simplicity pur
 * **Channels** structure stores all the channel data. This is a shared memory portion that would be accessed globally but not directly;
 * **Channel** is formed by metadata and message:
     * **Metadata** is the information related to a channel to help the bus to work. Channels can be:
-        * **Read-only**: the channel cannot be published. The only way of changing that is by setting an initial value. It is useful for constants like version;
-        * **On change**: with this flag true, the event dispatcher will only notify the threads if the channel's message changes in fact. If someone publishes to the same channel the same value, the dispatcher will ignore and not notify the subscribers;  
+        * **Read-only**: the channel cannot be published. The only way of changing that is by setting an initial message value. It is useful for constants like version;
+        * **On change**: with this flag true, the event dispatcher will only notify the threads if the channel's message changes in fact. If someone publishes to the same channel the same message value, the dispatcher will ignore and not notify the subscribers;  
         * **Message size**: that field stores the channel's message size;
         * **Message reference**: that field stores the channel's message reference;
         * **Semaphore**: that field references the semaphore used to manage the channel's access;
@@ -65,21 +65,21 @@ The Figure below presents the details of the zbus internally. For simplicity pur
 
 The actions available in zbus to a thread are:
 * **Subscribe** when a thread needs to keep track of some channel changes, it will subscribe to it (compile-time). When necessary, based on the _On change_ flag, the event dispatcher will notify the subscribers. The notification is only an indication of the changed channel (an id, here is mapped to zb_index_\<channel's name\> value) but not the data. The message reading is a discretionary action made by the subscriber. Sometimes the subscriber does not have an interest in reading the message, but to know it changed. This is done to improve speed and make the thread with higher priority access the message first. All the threads are notified at the same time, but the reaction order of the threads is based on their priority;
-* **Publish** when a thread aims to change a channel value, it will publish to it (execution-time). There is a type-checking before this action. If the developer uses a different message type for this action, a compilation error will rise;
-* **Read** when a thread is interested in a channel value, it will read from it and retrieve the stored value without changing that (execution-time). The same type-checking made for publishing is done here. 
+* **Publish** when a thread aims to change a channel message, it will publish to it (execution-time). There is a type-checking before this action. If the developer uses a different message type for this action, a compilation error will rise;
+* **Read** when a thread is interested in a channel message, it will read from it and retrieve the stored message without changing that (execution-time). The same type-checking made for publishing is done here. 
 
 The type checking for publishing (the reading is similar) is done by the code illustrated as follows:
 ```c
-#define zb_chan_pub(chan, value, timeout)                                               \
+#define zb_chan_pub(chan, msg, timeout)                                               \
     ({                                                                                  \
         {                                                                               \
             __typeof__(__zb_channels_instance()->chan) chan##__aux__;                   \
-            __typeof__(value) value##__aux__;                                           \
-            (void) (&chan##__aux__ == &value##__aux__);                                 \
+            __typeof__(msg) msg##__aux__;                                           \
+            (void) (&chan##__aux__ == &msg##__aux__);                                 \
         }                                                                               \
         __ZB_LOG_DBG("[ZBUS] %s pub " #chan " at %s:%d", (k_is_in_isr() ? "ISR" : ""),  \
                      __FILE__, __LINE__);                                               \
-        __zb_chan_pub(ZB_CHANNEL_METADATA_GET(chan), (uint8_t *) &value, sizeof(value), \
+        __zb_chan_pub(ZB_CHANNEL_METADATA_GET(chan), (uint8_t *) &msg, sizeof(msg), \
                       timeout);                                                         \
     })
 
@@ -94,16 +94,16 @@ ZB_CHANNEL(<channel's name>,
            <read_only>,                                
            <message type>,                             
            ZB_CHANNEL_SUBSCRIBERS_QUEUES(<subscribers list>), 
-           ZB_INIT(<initial value>)
+           ZB_INIT(<initial message value>)
 )
 ``` 
 The ```<subscribers list>``` is a list of subscribers' message queues. If we want a thread to receive notifications of a channel we need to pass a queue for that. The thread needs to check the queue for knowing the changing events.
-The ```<initial value>``` can be a struct initialization or just a zero for default initialization. For example ```ZB_INIT(.field1 = 10, .field2 = false)```. After the channels definition, zbus will provide the ```zb_channel_index_t``` which is an enum with the channels' ids. The id generated to a channel is ```zb_index_\<channel's name\>``` of the type ```zb_channel_index_t```. Event dispatcher uses these ids to send notifications. 
+The ```<initial message value>``` can be a struct initialization or just a zero for default initialization. For example ```ZB_INIT(.field1 = 10, .field2 = false)```. After the channels definition, zbus will provide the ```zb_channel_index_t``` which is an enum with the channels' ids. The id generated to a channel is ```zb_index_\<channel's name\>``` of the type ```zb_channel_index_t```. Event dispatcher uses these ids to send notifications. 
 
 The publishing and reading actions are executed by calling the macro ```zb_chan_pub(<channel's name>, <message data>, <timeout>)``` and ```zb_chan_read(<channel's name>, <message data>, <timeout>)```. The fields description are:
 
 * ```<channel's name>```: The name of the channel but with no \";
-* ```<message data>```: The value of the channel's message, not its reference. The macro will do what is needed;
+* ```<message value>```: The value of the channel's message, not its reference. The macro will do what is needed;
 * ```<timeout>```: The regular Zephyr timeout. For ISR calls you must use ```K_NO_WAIT```.
 
 #### Example of use
@@ -138,7 +138,7 @@ ZB_CHANNEL(BUTTON,                                         /* Name */
            false,                                          /* Read only */
            struct trigger_msg,                             /* Message type */
            ZB_CHANNEL_SUBSCRIBERS_QUEUES(app_logic_queue), /* Subscribers */
-           ZB_INIT(0)                                      /* Initial value */
+           ZB_INIT(0)                                      /* Initial message value */
 )
 
 ZB_CHANNEL(LED,                                              /* Name */
@@ -147,7 +147,7 @@ ZB_CHANNEL(LED,                                              /* Name */
            false,                                            /* Read only */
            struct led_state_msg,                             /* Message type */
            ZB_CHANNEL_SUBSCRIBERS_QUEUES(peripherals_queue), /* Subscribers */
-           ZB_INIT(false)                                    /* Initial value */
+           ZB_INIT(false)                                    /* Initial message value */
 )
 
 ```
@@ -202,7 +202,7 @@ The sequence of the activities based on the code above is illustrated as follows
     <img src="https://user-images.githubusercontent.com/35280/169386131-acac2c4a-9445-42bb-9a3d-5c8d4431461a.png"> 
 </p>
 
-All the sequence starts with the user pressing the button. After that, inside the ISR of the button, the channel _BUTTON_ is published. The bus will notify the _App Logic_ thread through its queue. The _App Logic_ will wake up and change the _LED_ state by reading, inverting the value and publish again to the _LED_ channel. The following activity is the _Peripherals_ thread being wake-up by the bus indicating the _LED_ channel has been changed. The _Peripherals_ thread reads the _LED_ value and updates the _LED_ state. Using the zbus the developer can easily change/add the source of the toggle action. There is no coupling between the threads.
+All the sequence starts with the user pressing the button. After that, inside the ISR of the button, the channel _BUTTON_ is published. The bus will notify the _App Logic_ thread through its queue. The _App Logic_ will wake up and change the _LED_ state by reading, inverting the message content and publish again to the _LED_ channel. The following activity is the _Peripherals_ thread being wake-up by the bus indicating the _LED_ channel has been changed. The _Peripherals_ thread reads the _LED_ message and updates the _LED_ state. Using the zbus the developer can easily change/add the source of the toggle action. There is no coupling between the threads.
 
 #### Benefits
 In this section I will describe some benefits of using zbus:
