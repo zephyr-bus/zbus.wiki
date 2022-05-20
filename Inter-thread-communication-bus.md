@@ -86,7 +86,7 @@ ZB_CHANNEL(<channel's name>,
 )
 ``` 
 The ```<subscribers list>``` is a list of subscribers' message queues. If we want a thread to receive notifications of a channel we need to pass a queue for that. The thread needs to check the queue for knowing the changing events.
-The ```<initial value>``` can be a struct initialization or just a zero for default initialization. For example ```ZB_INIT(.field1 = 10, .field2 = false)```. After the channels definition, zbus will provide the ```zb_channel_index_t``` which is an enum with the channels' ids. The id generated to a channel is ```zb_index_\<channel's name\>``` of the type ```zb_channel_index_t```.
+The ```<initial value>``` can be a struct initialization or just a zero for default initialization. For example ```ZB_INIT(.field1 = 10, .field2 = false)```. After the channels definition, zbus will provide the ```zb_channel_index_t``` which is an enum with the channels' ids. The id generated to a channel is ```zb_index_\<channel's name\>``` of the type ```zb_channel_index_t```. Event dispatcher uses these ids to send notifications. 
 
 The publishing and reading actions are executed by calling the macro ```zb_chan_pub(<channel's name>, <message data>, <timeout>)``` and ```zb_chan_read(<channel's name>, <message data>, <timeout>)```. The fields description are:
 
