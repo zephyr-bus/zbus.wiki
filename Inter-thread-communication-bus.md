@@ -56,6 +56,27 @@ The actions available in zbus to a thread are:
 * **Publish** when a thread aims to change a channel value, it will publish to it (execution-time). There is a type-checking before this action. If the developer uses a different message type for this action, a compilation error will rise;
 * **Read** when a thread is interested in a channel value, it will read from it and retrieve the stored value without changing that (execution-time). The same type-checking made for publishing is done here. 
 
+#### API description
+For using zbus, in its current implementation, the developer needs to define the messages and the channels by creating the ```zbus_messages.h``` and the ```zbus_channels.h``` files. The messages file must contain all the types used to define de messages and the message definition. The channels are defined by setting some values of a macro as in the code as follows: 
+
+```
+ZB_CHANNEL(<channel's name>,                           
+           <on_change>,                                
+           <read_only>,                                
+           <message type>,                             
+           ZB_CHANNEL_SUBSCRIBERS_QUEUES(<subscribers list>), 
+           ZB_INIT(<initial value>)
+)
+``` 
+The ```<subscribers list>``` is a list of subscribers' message queues. If we want a thread to receive notifications of a channel we need to pass a queue for that. The thread needs to check the queue for knowing the changing events.
+The ```<initial value>``` can be a struct initialization or just a zero for default initialization. For example ```ZB_INIT(.field1 = 10, .field2 = false)```.
+
+The publishing and reading actions are executed by calling the macro ```zb_chan_pub(<channel's name>, <message data>, <timeout>)``` and ```zb_chan_read(<channel's name>, <message data>, <timeout>)```. The fields description are:
+
+* ```<channel's name>```: The name of the channel but with no \";
+* ```<message data>```: The value of the channel's message, not its reference. The macro will do what is needed;
+* ```<timeout>```: The regular Zephyr timeout. For ISR calls you must use ```K_NO_WAIT```.
+
 #### Example of use
 The Figure below illustrates a zbus scenario of use. There are two threads _App Logic_ and _Peripherals_. The available channels are BUTTON and _LED_ both with boolean messages. The subscribers' table indicates the _App Logic_ subscribes to the _BUTTON_ channel and the _Peripheral_ thread subscribes to the _LED_ channel. 
 
