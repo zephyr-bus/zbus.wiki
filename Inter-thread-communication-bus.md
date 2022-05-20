@@ -258,7 +258,7 @@ The implementation depends only on semaphores and message queues. The rest of th
 ~~List any concerns, unknowns, and generally unresolved questions etc.~~
 The main concerns about the solution:
 * The heavy use of preprocessor may generate unreadable compilation errors when the developer makes some mistake;
-* There is no pub/sub loop checking. It is not an easy task considering that can occurs in a chain of calls;
+* There is no pub/sub loop checking. It is not an easy task considering that can occurs in a chain of calls. If a thread is subscribed to a channel and published to it, maybe a high priority loop will occur (the event dispatcher must have a high priority) causing a kind of starvation;
 * The bus is not made for streaming purposes. It would be used for control messages only. It will be necessary to measure performance;
 * It will increase the footprint of the solution. Each channel allocates the message structure and a metadata portion of 32 bytes. Each subscriber will allocate a message queue to receive change notifications;
 * I have implemented systems using this before, and the results were very interesting for me. But the code needs a lot more tests. I did some initial tests but, it must have plenty more. 
