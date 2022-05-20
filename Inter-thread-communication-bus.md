@@ -36,7 +36,7 @@ This RFC describes zbus, a message bus aimed to improve Zephyr threads' communic
     <img src="https://user-images.githubusercontent.com/35280/169360678-84bed2f3-6917-4370-aa01-ab2f3562efc7.png"> 
 </p>
 
-The operations that can be done by threads are only publishing, subscribing, and reading channels. Publish and read operations are done by a thread that wants to change or read the channel data, respectively. In order to know if a channel had its data changed, a thread can subscribe to a channel and receive this notification. Publishing and reading can be done in execution time, but the subscription must be done in compile time
+The operations that can be done by threads are only publishing, subscribing, and reading channels. Publish and read operations are done by a thread that wants to change or read the channel message, respectively. In order to know if a channel had its message changed, a thread can subscribe to a channel and receive this notification. Publishing and reading can be done in execution time, but the subscription must be done in compile time
 
 ### Proposed change (Detailed)
 ~~This section is freeform - you should describe your change in as much detail
@@ -64,7 +64,7 @@ The Figure below presents the details of the zbus internally. For simplicity pur
 </p>
 
 The actions available in zbus to a thread are:
-* **Subscribe** when a thread needs to keep track of some channel changes, it will subscribe to it (compile-time). When necessary, based on the _On change_ flag, the event dispatcher will notify the subscribers. The notification is only an indication of the changed channel (an id, here is mapped to zb_index_\<channel's name\> value) but not the data. The message reading is a discretionary action made by the subscriber. Sometimes the subscriber does not have an interest in reading the message, but to know it changed. This is done to improve speed and make the thread with higher priority access the message first. All the threads are notified at the same time, but the reaction order of the threads is based on their priority;
+* **Subscribe** when a thread needs to keep track of some channel changes, it will subscribe to it (compile-time). When necessary, based on the _On change_ flag, the event dispatcher will notify the subscribers. The notification is only an indication of the changed channel (an id, here is mapped to zb_index_\<channel's name\> value) but not the message. The message reading is a discretionary action made by the subscriber. Sometimes the subscriber does not have an interest in reading the message, but to know it changed. This is done to improve speed and make the thread with higher priority access the message first. All the threads are notified at the same time, but the reaction order of the threads is based on their priority;
 * **Publish** when a thread aims to change a channel message, it will publish to it (execution-time). There is a type-checking before this action. If the developer uses a different message type for this action, a compilation error will rise;
 * **Read** when a thread is interested in a channel message, it will read from it and retrieve the stored message without changing that (execution-time). The same type-checking made for publishing is done here. 
 
@@ -100,7 +100,7 @@ ZB_CHANNEL(<channel's name>,
 The ```<subscribers list>``` is a list of subscribers' message queues. If we want a thread to receive notifications of a channel we need to pass a queue for that. The thread needs to check the queue for knowing the changing events.
 The ```<initial message value>``` can be a struct initialization or just a zero for default initialization. For example ```ZB_INIT(.field1 = 10, .field2 = false)```. After the channels definition, zbus will provide the ```zb_channel_index_t``` which is an enum with the channels' ids. The id generated to a channel is ```zb_index_\<channel's name\>``` of the type ```zb_channel_index_t```. Event dispatcher uses these ids to send notifications. 
 
-The publishing and reading actions are executed by calling the macro ```zb_chan_pub(<channel's name>, <message data>, <timeout>)``` and ```zb_chan_read(<channel's name>, <message data>, <timeout>)```. The fields description are:
+The publishing and reading actions are executed by calling the macro ```zb_chan_pub(<channel's name>, <message>, <timeout>)``` and ```zb_chan_read(<channel's name>, <message>, <timeout>)```. The fields description are:
 
 * ```<channel's name>```: The name of the channel but with no \";
 * ```<message value>```: The value of the channel's message, not its reference. The macro will do what is needed;
