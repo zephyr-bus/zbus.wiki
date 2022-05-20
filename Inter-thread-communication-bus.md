@@ -56,6 +56,23 @@ The actions available in zbus to a thread are:
 * **Publish** when a thread aims to change a channel value, it will publish to it (execution-time). There is a type-checking before this action. If the developer uses a different message type for this action, a compilation error will rise;
 * **Read** when a thread is interested in a channel value, it will read from it and retrieve the stored value without changing that (execution-time). The same type-checking made for publishing is done here. 
 
+The type checking for publishing (the reading is similar) is done by the code illustrated as follows:
+```c
+#define zb_chan_pub(chan, value, timeout)                                               \
+    ({                                                                                  \
+        {                                                                               \
+            __typeof__(__zb_channels_instance()->chan) chan##__aux__;                   \
+            __typeof__(value) value##__aux__;                                           \
+            (void) (&chan##__aux__ == &value##__aux__);                                 \
+        }                                                                               \
+        __ZB_LOG_DBG("[ZBUS] %s pub " #chan " at %s:%d", (k_is_in_isr() ? "ISR" : ""),  \
+                     __FILE__, __LINE__);                                               \
+        __zb_chan_pub(ZB_CHANNEL_METADATA_GET(chan), (uint8_t *) &value, sizeof(value), \
+                      timeout);                                                         \
+    })
+
+```
+
 #### API description
 For using zbus, in its current implementation, the developer needs to define the messages and the channels by creating the ```zbus_messages.h``` and the ```zbus_channels.h``` files. The messages file must contain all the types used to define de messages and the message definition. The channels are defined by setting some values of a macro as in the code as follows: 
 
