@@ -213,11 +213,7 @@ In this section I will describe some benefits of using zbus:
 1. All the communication can be done in an asynchronous reactive way, enabling the system to be easily power efficient.
 
 #### Extensibility 
-I started to add an extensible logic to the bus enabling that to be replicated in different targets. So it is possible to replicate the changes from one bus to the other by using some physical communication protocol like serial or BLE. I have, in a previous version of the bus, an example of the code running in a computer and a Nordic board simultaneously. This would not be hard to have here. I have implemented a zbus version for desktop in Python. This feature and code are not part of this RFC. 
-
-<p align="center" width="100%">
-    <img src="https://user-images.githubusercontent.com/35280/169591514-fdc81aef-a3af-46f5-9172-a5669186b293.png"> 
-</p>
+There is an extensible logic to the bus enabling that to be monitored and even replicated in different targets. It is possible to capture all the messages exchanged by the bus and inject messages as well. It is also possible to replicate the changes from one bus to another by using some interface like serial or BLE. It is a developer activity, for now, there is no code in zbus related to the replication process. 
 
 #### Future work
 I would imagine the zbus usage will increase the abstraction and reusability of Zephyr threads. A set of correlated channels form a Port, which means this Port has all the APIs needed to use some thread (as a service). A device driver interface could be written using zbus, it would be easy to use, without adding extra driver API calls to the user code. The sensor driver API would be an example. The fetch, the data, and other related things could be channels. Image the code below could be real:
@@ -248,7 +244,7 @@ void some_thread(void)
 // ...
 ```
 Maybe all the repetitive and error-prone initialization of devices could be done by the driver and started only by the DTS. No sensor API calls and no sensor initialization code are needed. Just the "service" enabled in DTS and everything running properly. It would be necessary to add an abstraction layer on top of the bus which initializes and manage the "BME280 sensor service". I did that for GNSS, in my tests, and I could change the GNSS module with no changes on the consumer side. The "GNSS service API" can still be the same, only the adapter had to change. I am from both industry and academy, I am a Ph.D. candidate right now, and my work is to define an architecture that enables great maintainability and abstraction by using some software engineering techniques, and zbus is part of that. This example of the sensor abstraction is a drop of that. 
- 
+
 ### Dependencies
 ~~Highlight how the change may affect the rest of the project (new components,
 modifications in other areas), or other teams/projects.~~
