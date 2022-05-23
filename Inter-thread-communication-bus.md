@@ -1,5 +1,5 @@
 ## Introduction
-~~This section targets end users, TSC members, maintainers and anyone else that might need a quick explanation of your proposed change.~~
+
 Embedded systems are everywhere, playing different roles in our lives. Embedded software grows in complexity as technology evolves over time. To keep up with the increasing complexity, practitioners and researchers put effort into launching numerous development solutions, such as frameworks, libraries, RTOSes, and so forth. Zephyr is one of these solutions. However, as with the majority of popular RTOSes (see table below), Zephyr has only a limited set of Inter-Process Communication (IPC) mechanisms. This makes development hard when dealing with multi-threaded systems. Because of that, developers sometimes add coupled code to decrease the number of threads of the solution. The communication between threads becomes a nightmare when the system requires a more complex inter-thread communication approach. For example, there is no straightforward way of making a decoupled many-to-many thread communication in Zephyr. Linux solves part of that problem using [D-Bus](https://www.freedesktop.org/wiki/Software/dbus/), a message bus system, as a simple way for applications to talk to one another. I suggest an alternative message bus with a focus on speed, memory, and energy consumption. 
 
 <div>
@@ -16,19 +16,15 @@ Azure RTOS (ThreadX) | true | true | false | false | true |   | https://docs.mi
 </div>
 
 ### Problem description
-~~Why do we want this change and what problem are we trying to address?~~
+
 Based on my knowledge, Zephyr does not offer any IPC able to perform a many-to-many thread communication. There is no straightforward way of making a decoupled many-to-many thread communication in Zephyr. The closest IPC available for that is the mailbox, but it does not deliver the message to many in fact. It delivers to the first reader. Developers must reinvent the wheel all the time when they need many-to-many thread communication.
 
 ### Proposed change
-~~A brief summary of the proposed change - the 10,000 ft view on what it will
-change once this change is implemented.~~
 
 Add a fast and decoupled inter-process communication mechanism (message bus, which hereafter is referred to as `zbus`, from "Zephyr-bus") to Zephyr to enable a many-to-many communication model. Using this IPC, developers will be able to easily make thread communication even for a many-to-many model. Besides the communication capabilities, in the way it is being proposed, the bus will offer asynchronous, and structured communication with time, space, and synchronization decoupling between the communication entities. Even ISRs (Interrupt Service Routines) will be able to send messages through the bus. The bus, in the current implementation, is made by a static shared-memory portion, semaphores, and message queues working together. 
 
 ## Detailed RFC
-~~In this section of the document the target audience is the dev team. Upon
-reading this section each engineer should have a rather clear picture of what
-needs to be done in order to implement the described feature.~~
+
 This RFC describes `zbus`, a message bus aimed to improve Zephyr threads' communication capabilities. It is implemented based on the publish/subscribe pattern. Message data is transmitted using managed shared-memory approach which provides well-suited performance. The figure below provides an overview of `zbus`.
 
 <p align="center" width="100%">
@@ -38,11 +34,6 @@ This RFC describes `zbus`, a message bus aimed to improve Zephyr threads' commun
 The operations that can be done by threads are only publishing, subscribing, and reading channels. Publish and read operations are done by a thread that wants to change or read the channel message, respectively. In order to know if a channel had its message changed, a thread can subscribe to a channel and receive this notification. Publishing and reading can be done in execution time, but the subscription must be done in compile time
 
 ### Proposed change (Detailed)
-~~This section is freeform - you should describe your change in as much detail
-as possible. Please also ensure to include any context or background info here.
-For example, do we have existing components which can be reused or altered.~~
-~~By reading this section, each team member should be able to know what exactly
-you're planning to change and how.~~
 
 The Figure below presents the internal details of `zbus`. For simplicity purposes, there is only an internal thread to keep track of the changes and notify the subscribers when some channel is published. The description of each component is as follows:
 * **Event dispatcher** is the thread responsible for monitoring the change queue and sending the notifications to the subscribers' threads. The subscribers are mapped to channels at the subscribers' table;
@@ -245,12 +236,11 @@ void some_thread(void)
 Maybe all of the repetitive and error-prone initialization of devices could be done by the driver and started only by the DTS. No sensor API calls and no sensor initialization code are needed. Just the "service" enabled in DTS and everything running properly. It would be necessary to add an abstraction layer on top of the bus which initializes and manage the "BME280 sensor service". I did that for GNSS, in my tests, and I could change the GNSS module with no changes on the consumer side. The "GNSS service API" can still be the same, only the adapter had to change. I am from both industry and academy, I am a Ph.D. candidate right now, and my work is to define an architecture that enables great maintainability and abstraction by using some software engineering techniques, and zbus is part of that. This example of the sensor abstraction is a drop of that. 
 
 ### Dependencies
-~~Highlight how the change may affect the rest of the project (new components,
-modifications in other areas), or other teams/projects.~~
+
 The implementation depends only on semaphores and message queues. The rest of the code is plain C and there is no dynamic allocation there. 
 
 ### Concerns and Unresolved Questions
-~~List any concerns, unknowns, and generally unresolved questions etc.~~
+
 The main concerns about the solution:
 * The heavy use of preprocessor may generate unreadable compilation errors when the developer makes a mistake;
 * There is no pub/sub loop checking. It is not an easy task considering that can occurs in a chain of calls. If a thread is subscribed to a channel and published to it, maybe a high priority loop will occur (the event dispatcher must have a high priority) causing a kind of starvation;
@@ -259,8 +249,7 @@ The main concerns about the solution:
 * I have implemented systems using this before, and the results were very interesting for me. But the code needs a lot more tests. I did some initial tests but, it must have plenty more. 
 
 ## Alternatives
-~~List any alternatives considered, and the reasons for choosing this option
-over them.~~
+
 I could not find any direct alternative able to run in constrained devices with this kind of set of features. 
 
 ## Initial implementation
