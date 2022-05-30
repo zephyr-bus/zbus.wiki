@@ -54,22 +54,22 @@ The Figure below presents the internal details of `zbus`. For simplicity purpose
 </p>
 
 The actions available for a thread in `zbus` are:
-* **Subscribe**: When a thread needs to keep track of some channel changes, it will subscribe to it (compile-time). Whenever necessary, based on the _On change_ flag, the event dispatcher will notify the subscribers. The notification is only an indication of the changed channel (an id, here is mapped to zb_index_\<channel's name\> value) but not the message. The message reading is a discretionary action made by the subscriber. Sometimes the subscriber does not have an interest in reading the message, but wants to know if it changed. This is done to improve speed and make the thread with higher priority access the message first. All the threads are notified at the same time, but the reaction order of the threads is based on their priority;
+* **Subscribe**: When a thread needs to keep track of some channel changes, it will subscribe to it (compile-time). Whenever necessary, based on the _On change_ flag, the event dispatcher will notify the subscribers. The notification is only an indication of the changed channel (an id, here is mapped to `zbus_index_<channel's name>` value) but not the message. The message reading is a discretionary action made by the subscriber. Sometimes the subscriber does not have an interest in reading the message, but wants to know if it changed. This is done to improve speed and make the thread with higher priority access the message first. All the threads are notified at the same time, but the reaction order of the threads is based on their priority;
 * **Publish** when a thread aims to change a channel message, it will publish to it (execution-time). There is a type-checking before this action. If the developer uses a different message type for this action, a compilation error will rise;
 * **Read** when a thread is interested in a channel message, it will read from it and retrieve the stored message without changing it (execution-time). The same type-checking made for publishing is done here. 
 
 The type checking for publishing (the reading is similar) is done by the code illustrated as follows:
 ```c
-#define zb_chan_pub(chan, msg, timeout)                                               \
+#define zbus_chan_pub(chan, msg, timeout)                                               \
     ({                                                                                  \
         {                                                                               \
-            __typeof__(__zb_channels_instance()->chan) chan##__aux__;                   \
+            __typeof__(__zbus_channels_instance()->chan) chan##__aux__;                   \
             __typeof__(msg) msg##__aux__;                                           \
             (void) (&chan##__aux__ == &msg##__aux__);                                 \
         }                                                                               \
-        __ZB_LOG_DBG("[ZBUS] %s pub " #chan " at %s:%d", (k_is_in_isr() ? "ISR" : ""),  \
+        __ZBUS_LOG_DBG("[ZBUS] %s pub " #chan " at %s:%d", (k_is_in_isr() ? "ISR" : ""),  \
                      __FILE__, __LINE__);                                               \
-        __zb_chan_pub(ZB_CHANNEL_METADATA_GET(chan), (uint8_t *) &msg, sizeof(msg), \
+        __zbus_chan_pub(ZBUS_CHANNEL_METADATA_GET(chan), (uint8_t *) &msg, sizeof(msg), \
                       timeout);                                                         \
     })
 
@@ -79,120 +79,199 @@ The type checking for publishing (the reading is similar) is done by the code il
 To use `zbus` in its current implementation, the developer needs to define the messages and the channels by creating the ```zbus_messages.h``` and the ```zbus_channels.h``` files. The messages file must contain all types used to define the messages and the message definition. The channels are defined by setting some values of a macro as in the code as follows: 
 
 ```
-ZB_CHANNEL(<channel's name>,                           
+ZBUS_CHANNEL(<channel's name>,                           
            <on_change>,                                
            <read_only>,                                
            <message type>,                             
-           ZB_CHANNEL_SUBSCRIBERS_QUEUES(<subscribers list>), 
-           ZB_INIT(<initial message value>)
+           ZBUS_CHANNEL_SUBSCRIBERS(<subscribers list>), 
+           ZBUS_INIT(<initial message value>)
 )
 ``` 
 The ```<subscribers list>``` is a list of subscribers' message queues. If we want a thread to receive notifications of a channel we need to pass a queue for that. The thread needs to check the queue for knowing the changing events.
-The ```<initial message value>``` can be a struct initialization or just a zero for default initialization. For example ```ZB_INIT(.field1 = 10, .field2 = false)```. After the channel definition, `zbus` will provide the ```zb_channel_index_t``` which is an enum with the channels' ids. The id generated to a channel is ```zb_index_\<channel's name\>``` of the type ```zb_channel_index_t```. Event dispatcher uses these ids to send notifications. 
+The ```<initial message value>``` can be a struct initialization or just a zero for default initialization. For example ```ZBUS_INIT(.field1 = 10, .field2 = false)```. After the channel definition, `zbus` will provide the ```zbus_channel_index_t``` which is an enum with the channels' ids. The id generated to a channel is ```zbus_index_\<channel's name\>``` of the type ```zbus_channel_index_t```. Event dispatcher uses these ids to send notifications. 
 
-The publishing and reading actions are executed by calling the macro ```zb_chan_pub(<channel's name>, <message>, <timeout>)``` and ```zb_chan_read(<channel's name>, <message>, <timeout>)```. The fields description are:
+The publishing and reading actions are executed by calling the macro ```zbus_chan_pub(<channel's name>, <message>, <timeout>)``` and ```zbus_chan_read(<channel's name>, <message>, <timeout>)```. The fields description are:
 
 * ```<channel's name>```: The name of the channel but with no \";
 * ```<message value>```: The value of the channel's message, not its reference. The macro will do what is needed;
 * ```<timeout>```: The regular Zephyr timeout. For ISR calls you must use ```K_NO_WAIT```.
 
 #### Example of use
-The figure below illustrates a use scenario of `zbus`. There are two threads _App Logic_ and _Peripherals_. The available channels are _BUTTON_ and _LED_ both with boolean messages. The subscribers' table indicates the _App Logic_ subscribes to the _BUTTON_ channel and the _Peripheral_ thread subscribes to the _LED_ channel. 
+This example illustrates the way the subscribers can react to a notification. In this case, we have an immediate callback, a work queue callback, and a thread consuming the notification. The sensors thread generates samples of data and publishes them to the channel `sensor_data`. All the subscribers receive the notification or execute callbacks directly from the event dispatcher (high priority). The event dispatcher must have the highest priority among the user's threads to guarantee a proper execution. However, the developer must be careful with the callback subscribers because they are executed in the event dispatcher context (with high priority). Another good approach, for low priority actions, is to use work queues to execute the action in fact. The callback only submitted the work when executed to avoid problems.
 
-<p align="center" width="100%">
-    <img src="https://user-images.githubusercontent.com/35280/169375630-33c5a903-7549-4840-9a0f-f6e16c7fdb51.png"> 
-</p>
-
-Messages definition file:
+Messages definition file. Here we have version and the sensor messages:
 ```c
 #ifndef _ZBUS_MESSAGES_H_
 #define _ZBUS_MESSAGES_H_
 #include <zephyr.h>
 
-struct trigger_msg {
-    bool status;
+struct version {
+    uint8_t major;
+    uint8_t minor;
+    uint16_t build;
 };
 
-struct led_state_msg {
-    bool on;
+struct sensor_msg {
+    uint32_t temp;
+    uint32_t press;
+    uint32_t humidity;
 };
 
 #endif  // _ZBUS_MESSAGES_H_
-```
-
-Channels definition file:
-```c
-ZB_CHANNEL(BUTTON,                                         /* Name */
-           false,             
-           false,                                          /* On changes only */
-           false,                                          /* Read only */
-           struct trigger_msg,                             /* Message type */
-           ZB_CHANNEL_SUBSCRIBERS_QUEUES(app_logic_queue), /* Subscribers */
-           ZB_INIT(0)                                      /* Initial message value */
-)
-
-ZB_CHANNEL(LED,                                              /* Name */
-           false,             
-           false,                                            /* On changes only */
-           false,                                            /* Read only */
-           struct led_state_msg,                             /* Message type */
-           ZB_CHANNEL_SUBSCRIBERS_QUEUES(peripherals_queue), /* Subscribers */
-           ZB_INIT(false)                                    /* Initial message value */
-)
 
 ```
 
-Assuming a trivial implementation of _App Logic_ thread:
+Channels definition file. Here we have the read-only `version` channel and the `sensor_data` channel:
 ```c
-void app_logic_thread(void)
+ZBUS_CHANNEL(version,                        /* Name */
+             false,                          /* Persistent */
+             false,                          /* On changes only */
+             true,                           /* Read only */
+             struct version,                 /* Message type */
+             ZBUS_CHANNEL_SUBSCRIBERS_EMPTY, /* Subscribers */
+             ZBUS_INIT(.major = 0, .minor = 1,
+                       .build = 1023) /* Initial value major 0, minor 1, build 1023 */
+)
+
+ZBUS_CHANNEL(sensor_data,       /* Name */
+             false,             /* Persistent */
+             false,             /* On changes only */
+             false,             /* Read only */
+             struct sensor_msg, /* Message type */
+             ZBUS_CHANNEL_SUBSCRIBERS(fast_handler1, 
+                                      delay_handler1, 
+                                      thread_handler1), /* Subscribers */
+             ZBUS_INIT(0)                               /* Initial value {0} */
+)
+
+
+```
+
+Assuming a trivial implementation of a sensor thread that generates sensor samples and publishes them to the `sensor_data` channel:
+```c
+#include <logging/log.h>
+#include "zbus.h"
+LOG_MODULE_DECLARE(zbus, CONFIG_ZBUS_LOG_LEVEL);
+
+void peripheral_thread(void)
 {
-    zb_channel_index_t idx = 0;
-    struct led_msg led_state = {0};
+    struct sensor_msg sm = {0, 0};
     while (1) {
-        if (!k_msgq_get(&app_logic_queue, &idx, K_FOREVER)) {
-            if (idx == zb_index_button) {
-                zb_chan_read(LED, led_state, K_MSEC(100));
-                led_state.on = !led_state.on;
-                zb_chan_pub(LED, led_state, K_MSEC(200));
-            }
-        }
+        sm.press += 1;
+        sm.temp += 10;
+        sm.humidity += 100;
+        LOG_DBG("Sending sensor data...");
+        zbus_chan_pub(sensor_data, sm, K_MSEC(250));
+        // k_msleep(10);
     }
 }
 
+K_THREAD_DEFINE(peripheral_thread_id, 1024, peripheral_thread, NULL, NULL, NULL, 5, 0, 0);
+
+
 ```
-Assuming a trivial implementation of the _Peripherals_ thread:
+Assuming a trivial implementation of the subscribers in different approaches. They are based in a callback, a work queue and  a thread:
 ```c
-// All the peripherals code is suppressed
-void button_pressed(const struct device *dev, struct gpio_callback *cb,
-		    uint32_t pins)
+#include <stdint.h>
+#include "kernel.h"
+#include "sys/util_macro.h"
+#include "zbus.h"
+
+#include <logging/log.h>
+#include "zbus.h"
+#include "zbus_messages.h"
+LOG_MODULE_DECLARE(zbus, CONFIG_ZBUS_LOG_LEVEL);
+
+void fh1_cb(zbus_channel_index_t idx);
+ZBUS_SUBSCRIBER_REGISTER_CALLBACK(fast_handler1, fh1_cb);
+
+void dh1_cb(zbus_channel_index_t idx);
+ZBUS_SUBSCRIBER_REGISTER_CALLBACK(delay_handler1, dh1_cb);
+
+struct sensor_msg msg = {0};
+void fh1_cb(zbus_channel_index_t idx)
 {
-        struct trigger_msg btn_pressed = {true};
-	zb_chan_pub(BUTTON, btn_pressed, K_NO_WAIT);
+    zbus_chan_read_by_index_unsafe(idx, msg, K_NO_WAIT);
+    printk("Sensor msg processed by CALLBACK fh1: temp = %u, press = %u, humidity = %u\n",
+           msg.temp, msg.press, msg.humidity);
 }
 
-void peripherals_thread(void)
+struct sensor_wq_info {
+    struct k_work work;
+    zbus_channel_index_t idx;
+    uint8_t handle;
+};
+
+struct sensor_wq_info wq_handler1 = {.handle = 1};
+
+void wq_dh_cb(struct k_work *item)
 {
-    zb_channel_index_t idx = 0;
-    struct led_msg led_state = {0};
-    while (1) {
-        if (!k_msgq_get(&peripheral_queue, &idx, K_FOREVER)) {
-            if (idx == zb_index_led) {
-                zb_chan_read(LED, led_state, K_MSEC(100));
-                // apply current state to the LED
-            }
-        }
+    struct sensor_wq_info *sens = CONTAINER_OF(item, struct sensor_wq_info, work);
+    zbus_chan_read_by_index_unsafe(sens->idx, msg, K_NO_WAIT);
+    printk("Sensor msg processed by WORK QUEUE handler dh%u: temp = %u, press = %u, "
+           "humidity = %u\n",
+           sens->handle, msg.temp, msg.press, msg.humidity);
+}
+
+void dh1_cb(zbus_channel_index_t idx)
+{
+    wq_handler1.idx = idx;
+    k_work_submit(&wq_handler1.work);
+}
+
+void main(void)
+{
+    k_work_init(&wq_handler1.work, wq_dh_cb);
+
+    struct version v = {0};
+    zbus_chan_read(version, v, K_NO_WAIT);
+
+    LOG_DBG("Sensor sample started, version %u.%u-%u!", v.major, v.minor, v.build);
+}
+
+ZBUS_SUBSCRIBER_REGISTER(thread_handler1, 4);
+void thread_handler1_task()
+{
+    zbus_channel_index_t idx = ZBUS_CHANNEL_COUNT;
+    while (!k_msgq_get(thread_handler1.queue, &idx, K_FOREVER)) {
+        zbus_chan_read_by_index_unsafe(idx, msg, K_NO_WAIT);
+        printk("Sensor msg processed by THREAD handler: temp = %u, press = %u, "
+               "humidity = %u\n",
+               msg.temp, msg.press, msg.humidity);
     }
 }
-// ...
+
+K_THREAD_DEFINE(thread_handler1_id, 1024, thread_handler1_task, NULL, NULL, NULL, 3, 0,
+                0);
 
 ```
 The sequence of activities based on the code above is illustrated as follows. 
 
 <p align="center" width="100%">
-    <img src="https://user-images.githubusercontent.com/35280/169386131-acac2c4a-9445-42bb-9a3d-5c8d4431461a.png"> 
+    <img src="https://user-images.githubusercontent.com/35280/170353213-8828397a-9ea0-4f30-ab9d-3d66364d1a84.png"> 
 </p>
 
-The sequence starts with the user pressing the button. After that, inside the ISR of the button, the channel _BUTTON_ is published. The bus will notify the _App Logic_ thread through its queue. The _App Logic_ will wake up and change the _LED_ state by reading, inverting the message content and publishing again to the _LED_ channel. The following activity is the _Peripherals_ thread being wake-up by the bus indicating the _LED_ channel has been changed. The _Peripherals_ thread reads the _LED_ message and updates the _LED_ state. Using `zbus`, the developer can easily change/add the source of the toggle action. There is no coupling between the threads.
+The sequence starts with the sensors thread generating a sample and publishing it to the `sensor_data` channel. The bus immediately executes the callbacks, one of them would actually run another will submit work to the system work queue. After that callback, the system will notify the thread handler about the change by sending to it the id of the `sensor_data`channel. Supposing the system work queue has a higher priority than the thread handler, it will execute the work. The thread handler wakes up, reads the content of the channel, and prints it. The described actions would run in a loop and repeat indefinitely. 
+
+#### Benchmark
+The benchmark was designed to transfer 256000 bytes from the producer to the consumer. The only variable was the size of the channel's message, from 1 byte to 256 bytes. The board where the benchmark was executed is a hifive1_revb, and the code is in the repository samples.
+
+<div>
+
+Message size (bytes) | Callback average (ms) | Callback average data rate (B/s) | Thread average (ms) | Thread average data rate (B/s)
+-- | -- | -- | -- | --
+1 | 41797,00 | 6124,84 | 58322,67 | 4389,37
+2 | 21096,67 | 12134,62 | 29263,00 | 8748,25
+4 | 10656,00 | 24024,02 | 14734,67 | 17373,99
+8 | 5450,67 | 46966,73 | 7478,33 | 34232,23
+16 | 2838,67 | 90183,18 | 3859,00 | 66338,43
+32 | 1531,00 | 167210,97 | 2044,33 | 125224,20
+64 | 880,33 | 290798,94 | 1133,00 | 225948,81
+128 | 555,00 | 461261,26 | 680,00 | 376470,59
+256 | 391,00 | 654731,46 | 453,00 | 565121,41
+
+</div>
+The table shows how the channel's size impacts time. Another influential factor is subscriber style. It will be faster when synchronous and slower when asynchronous as expected. In the best-case scenario, the developer can expect to send from 4000 to 600000 bytes per second when using the zbus. It will depend on the number of threads, size of channels, subscriber style, and other factors. But it would work properly in many scenarios of use if well designed. For example Bluetooth scan process, sensor capture, streaming of bytes, etc. 
 
 #### Benefits
 In this section I will describe some benefits of using `zbus`:
@@ -213,16 +292,16 @@ void button_pressed(const struct device *dev, struct gpio_callback *cb,
 		    uint32_t pins)
 {
     struct trigger_msg fetch = {true};
-    zb_chan_pub(BME280_SENSOR_FETCH, fetch, K_NO_WAIT);
+    zbus_chan_pub(BME280_SENSOR_FETCH, fetch, K_NO_WAIT);
 }
 void some_thread(void)
 {
-    zb_channel_index_t idx = 0;
+    zbus_channel_index_t idx = 0;
     struct bme280_msg sensor_data = {0};
     while (1) {
         if (!k_msgq_get(&some_thread_queue, &idx, K_FOREVER)) {
-            if (idx == zb_index_bme280_sensor_fetch_done) {
-                zb_chan_read(BME280_SENSOR_DATA, sensor_data, K_MSEC(100));
+            if (idx == zbus_index_bme280_sensor_fetch_done) {
+                zbus_chan_read(BME280_SENSOR_DATA, sensor_data, K_MSEC(100));
                 // you can read sensor data by:
                 // sensor_data.temp
                 // sensor_data.press
@@ -251,6 +330,35 @@ The main concerns about the solution:
 ## Alternatives
 
 I could not find any direct alternative able to run in constrained devices with this kind of set of features. 
+
+Community alternatives suggestions: 
+- Event manager #38611
+- CHRE #37223
+- [KBUS](http://kbus.readthedocs.io/en/latest/specification.html) 
+- [Laird Zephyr-based IPC system](https://github.com/LairdCP/zephyr_framework)
+
+The table below is a superficial comparison between suggested alternatives. This comparison possibly contains bias because I do not know or understand the Event Manager as I do for zbus.
+
+<div>
+
+Comparison item | zbus | Event Manager NCS | Laird messaging bus
+-- | -- | -- | --
+Made for | Increase code quality by enabling reuse and increasing testability | Reduce the number of threads using events and callbacks | Multiple receivers broadcast messaging framework system
+Metaphor | Messaging bus | Event manager | Event manager
+Message definition time | Compile-time | Compile-time | Compile-time, though a custom message could be created dynamically, but the receivers would need to know how to parse the struct
+Message definition approach | Centralized, single file to describe channels and subscriptions | Decentralized, one file per each message and subscription would happen in every place | Decentralized, multiple files, usually one per module, all combined into an auto-generated output file by CMake
+Message allocation style | Static (compile-time) | Dynamic or Static (execution-time, it uses a “weak” alloc function) | Dynamic (execution-time)
+Message persistency | Persistent still exists after processed | Transient, deleted after processed | Both, cleaned up if DISPATCH_OK is returned by a handler, otherwise remains
+Message distribution pattern (Take a look at the Reference [1]) | Publish/subscribe | Message passing (Event/listener) | Message passing (Event/listener)
+Subscription style | Compile-time, but it can be disabled in execution-time by masking the subscriber | Compile-time, but run-time could be added using extension hooks | Compile-time but execution-time filtering was planned and partially added
+Message transmission style | Direct transmission when using callbacks style. Two-factor for asynchronous transmission where, first, the event dispatcher sends the id of the changed channel to the subscriber, and second the subscriber decides if it reads the content or not. The transmission order is defined by the position of the subscriber on the subscribing list | Direct transmission. It transmits the data to the listeners one by one, you can define priority to regulate the transmission order | Direct transmission. Sends an event to listeners one by one for them to process (if a broadcast), unicast goes to a single listener. The order is defined by the order in which listeners register themselves at startup
+Subscriber execution styles | Synchronous (by callback), asynchronous (by queue) | Synchronous (by callback) | Asynchronous (by queue)
+Implementation approach | Static memory, semaphores, and queues | Dynamic memory, kernel spinlock, LD files, sys APIs | Dynamic memory (buffer pool), message queues
+Use code generation (tools/scripts) | No, only macros | No, only macros | CMake used for autogenerating 3 sets of output files: message IDs, message codes, and message types (containing structs) which can be globally included
+Extension mechanism (you can add your own functionality) | Yes (uart_bridge, remote_mock) | Yes (app_event_manager_profiler_tracer, event_manager_proxy) | Not built in, no
+Maturity | Feature-complete | Production-ready | Production-ready
+
+</div>
 
 ## Initial implementation
 The current implementation is made using several preprocessor macros and possibly will be changed. This is a simple implementation and a proof of concept of the bus. You can take a look at the PoC code [here](https://github.com/zephyr-bus/zbus).
